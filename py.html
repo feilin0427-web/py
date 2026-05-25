@@ -1,0 +1,928 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>默契度测试 | 看看你朋友有多了解你</title>
+    <style>
+        :root {
+            --bg: #f9f7f4;
+            --card: #ffffff;
+            --text: #2c2416;
+            --text-light: #8c7a6b;
+            --accent: #c47f5a;
+            --accent2: #5a8a7a;
+            --border: #e8e0d5;
+            --shadow: 0 2px 24px rgba(0,0,0,0.05);
+            --tag-bg: #f5efe6;
+            --tag-selected: #fdf3ec;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.7;
+        }
+        .container {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 32px 24px;
+            max-width: 520px;
+            width: 100%;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .hidden { display: none !important; }
+        .page-title {
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+        .page-subtitle {
+            font-size: 13px;
+            color: var(--text-light);
+            text-align: center;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+        }
+        .page-hint {
+            font-size: 13px;
+            color: var(--text-light);
+            text-align: center;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            cursor: pointer;
+            font-family: inherit;
+            border: none;
+            transition: all 0.15s;
+            text-align: center;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-primary {
+            background: var(--text);
+            color: #fff;
+        }
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: var(--tag-bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-accent {
+            background: var(--accent2);
+            color: #fff;
+        }
+        .input-field {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: inherit;
+            background: #fdfcf9;
+            color: var(--text);
+            transition: border 0.15s;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        /* 题库卡片 */
+        .question-bank {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+            max-height: 420px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .question-card {
+            background: var(--tag-bg);
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            user-select: none;
+        }
+        .question-card.selected {
+            border-color: var(--accent);
+            background: var(--tag-selected);
+        }
+        .question-card .checkbox {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: all 0.15s;
+            background: #fff;
+        }
+        .question-card.selected .checkbox {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .question-card .q-text {
+            font-size: 14px;
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .question-card .q-tag {
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 20px;
+            letter-spacing: 1px;
+            flex-shrink: 0;
+            margin-left: auto;
+        }
+        .tag-fun { background: #fff3e0; color: #e67e22; }
+        .tag-deep { background: #e8eaf6; color: #5c6bc0; }
+        .tag-weird { background: #fce4ec; color: #e91e63; }
+        .tag-warm { background: #e8f5e9; color: #43a047; }
+
+        .selected-count {
+            text-align: center;
+            font-size: 14px;
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        /* 选择答案区 */
+        .answer-selection-area {
+            margin-bottom: 24px;
+        }
+        .answer-selection-area .qa-item {
+            background: #fdfcf9;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .answer-selection-area .qa-question {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .option-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .option-chip {
+            text-align: left;
+            padding: 12px 14px;
+            background: var(--tag-bg);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.15s;
+            user-select: none;
+            font-family: inherit;
+            color: var(--text);
+        }
+        .option-chip.my-selected {
+            border-color: var(--accent);
+            background: var(--tag-selected);
+            color: var(--accent);
+            font-weight: 600;
+        }
+        .option-chip.friend-selected {
+            border-color: var(--accent2);
+            background: #eef5f1;
+            color: var(--accent2);
+            font-weight: 600;
+        }
+        .option-chip.correct-reveal {
+            border-color: var(--accent2);
+            background: #eef5f1;
+            color: var(--accent2);
+            font-weight: 600;
+        }
+        .option-chip.wrong-reveal {
+            border-color: #e0c0b0;
+            background: #fef5f2;
+            color: var(--accent);
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 24px 0;
+        }
+
+        /* 结果页 */
+        .score-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: var(--tag-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--accent);
+            border: 4px solid var(--accent);
+        }
+        .score-comment {
+            text-align: center;
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 24px;
+            color: var(--text);
+        }
+        .answer-review {
+            background: #fdfcf9;
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+        .answer-review .q-line {
+            font-size: 13px;
+            margin-bottom: 14px;
+            line-height: 1.6;
+        }
+        .q-line .correct-icon { color: var(--accent2); }
+        .q-line .wrong-icon { color: var(--accent); }
+
+        .guide-box {
+            background: #faf7f2;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            margin-top: 16px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--text);
+            line-height: 1.8;
+        }
+        .guide-box .shop-hint {
+            font-weight: 600;
+            color: var(--accent);
+            font-size: 15px;
+        }
+
+        /* 已使用页 */
+        .used-icon { font-size: 56px; text-align: center; margin-bottom: 12px; }
+        .used-title { font-size: 18px; font-weight: 600; text-align: center; margin-bottom: 8px; color: var(--text); }
+        .used-desc {
+            font-size: 14px;
+            color: var(--text-light);
+            text-align: center;
+            line-height: 1.8;
+            margin-bottom: 24px;
+        }
+
+        /* 分享页 */
+        .share-link-box {
+            background: #fdfcf9;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 20px;
+            word-break: break-all;
+            font-size: 13px;
+            color: var(--text-light);
+            text-align: center;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--text);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            letter-spacing: 1px;
+            z-index: 99;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+        .toast.show { opacity: 1; }
+
+        /* 进度条 */
+        .progress-wrap {
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--accent2);
+            transition: width 0.3s ease;
+        }
+        .current-q-num {
+            font-size: 12px;
+            color: var(--text-light);
+            letter-spacing: 2px;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .step-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--border);
+        }
+        .step-dot.active {
+            background: var(--accent);
+        }
+        .step-dot.done {
+            background: var(--accent2);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="mainContainer"></div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ==================== 配置 ====================
+        const TOTAL_QUESTIONS = 10;
+        const STORE_NAME = '（Lin）'; // 👈 改成你的店铺名
+
+        // ==================== 题库（30道 + 每道题4个选项） ====================
+        const QUESTION_BANK = [
+            {
+                text: "我心情不好的时候，做什么能让我瞬间开心？",
+                tag: "趣味", tagClass: "tag-fun",
+                options: ["狂吃一顿好吃的", "一个人静静听歌", "找朋友疯狂吐槽", "出门暴走/运动"]
+            },
+            {
+                text: "如果我能拥有一种超能力，我会选什么？",
+                tag: "趣味", tagClass: "tag-fun",
+                options: ["瞬间移动", "时间停止", "读心术", "永远不用睡觉"]
+            },
+            {
+                text: "我最常点的外卖是什么？",
+                tag: "趣味", tagClass: "tag-fun",
+                options: ["麻辣烫/冒菜", "炸鸡汉堡", "盖浇饭/炒菜", "轻食沙拉"]
+            },
+            {
+                text: "我洗澡的时候最喜欢哼哪首歌？",
+                tag: "趣味", tagClass: "tag-fun",
+                options: ["最近抖音神曲", "周杰伦的老歌", "随机播放想到啥哼啥", "我洗澡不听歌"]
+            },
+            {
+                text: "我的手机相册里，占比最高的一类照片是什么？",
+                tag: "趣味", tagClass: "tag-fun",
+                options: ["自拍", "风景/天空", "美食", "猫猫狗狗和表情包"]
+            },
+            {
+                text: "如果用一种动物形容我，我觉得自己最像什么？",
+                tag: "趣味", tagClass: "tag-fun",
+                options: ["猫——高冷但偶尔黏人", "狗——热情忠诚", "狐狸——聪明灵活", "熊猫——平时懒散但关键时很猛"]
+            },
+            {
+                text: "我最常说的口头禅是哪一句？",
+                tag: "趣味", tagClass: "tag-fun",
+                options: ["真的假的", "笑死", "好烦", "随便"]
+            },
+            {
+                text: "我最不能接受的食物是什么？",
+                tag: "趣味", tagClass: "tag-fun",
+                options: ["香菜", "苦瓜", "榴莲", "内脏类"]
+            },
+            {
+                text: "我内心深处最大的恐惧是什么？",
+                tag: "深度", tagClass: "tag-deep",
+                options: ["被重要的人遗忘", "一事无成", "失去自由", "孤独终老"]
+            },
+            {
+                text: "我觉得人生的意义是什么？",
+                tag: "深度", tagClass: "tag-deep",
+                options: ["体验和感受", "创造价值，留下点什么", "爱与被爱", "人生本来就没有固定意义，自己定义"]
+            },
+            {
+                text: "我最遗憾的一件事是什么？",
+                tag: "深度", tagClass: "tag-deep",
+                options: ["没有好好读书/学习", "错过了一个重要的人", "没有坚持某个爱好", "对家人说过伤人的话"]
+            },
+            {
+                text: "如果明天是生命最后一天，我今天会做什么？",
+                tag: "深度", tagClass: "tag-deep",
+                options: ["和家人待在一起", "把想说的话都说出来", "去做一件一直不敢做的事", "照常过，不想让任何人看出来"]
+            },
+            {
+                text: "我一个人的时候，最容易思考什么问题？",
+                tag: "深度", tagClass: "tag-deep",
+                options: ["我到底想过什么样的人生", "别人怎么看我", "过去做过的某个决定对不对", "明天的to-do list"]
+            },
+            {
+                text: "我相不相信命运？",
+                tag: "深度", tagClass: "tag-deep",
+                options: ["相信，有些事是注定的", "不信，我命由我不由天", "半信半疑，有些巧合无法解释", "无所谓，过好当下就行"]
+            },
+            {
+                text: "我最想对十年前的自己说的一句话是什么？",
+                tag: "深度", tagClass: "tag-deep",
+                options: ["别怕，大胆去做", "多陪陪家人", "别在那个谁身上浪费时间", "你做得很好，不需要改变什么"]
+            },
+            {
+                text: "我觉得真正的自由是什么样的？",
+                tag: "深度", tagClass: "tag-deep",
+                options: ["不用看任何人脸色", "想去哪就去哪", "内心没有恐惧和焦虑", "有能力说'不'"]
+            },
+            {
+                text: "如果我一觉醒来变成了异性，第一件事会做什么？",
+                tag: "搞怪", tagClass: "tag-weird",
+                options: ["照镜子仔细研究", "出门测试一下待遇有什么不同", "打电话吓朋友", "赶紧想办法变回来"]
+            },
+            {
+                text: "我在朋友聚会上喝多了之后最可能干什么？",
+                tag: "搞怪", tagClass: "tag-weird",
+                options: ["抱着朋友说我好爱你们", "突然开始发表人生演讲", "倒头就睡", "拉着人疯狂自拍"]
+            },
+            {
+                text: "如果我和一只会说话的猫被困在电梯里，我会跟它聊什么？",
+                tag: "搞怪", tagClass: "tag-weird",
+                options: ["问它你们猫到底怎么看人类的", "让它教我猫语", "跟它吐槽今天的倒霉遭遇", "问它能不能帮我抓老鼠抵房租"]
+            },
+            {
+                text: "我最想销毁的黑历史是哪件事？",
+                tag: "搞怪", tagClass: "tag-weird",
+                options: ["初中发的QQ空间说说", "某次当众出丑的经历", "给前任写的小作文", "我没有黑历史（嘴硬）"]
+            },
+            {
+                text: "如果我的手机自动群发一条消息给所有人，我最害怕它发什么？",
+                tag: "搞怪", tagClass: "tag-weird",
+                options: ["我的搜索记录", "我的相册截图", "我骂老板的聊天记录", "我在某宝的购物车"]
+            },
+            {
+                text: "我觉得自己在什么情况下最容易社死？",
+                tag: "搞怪", tagClass: "tag-weird",
+                options: ["在公共场合摔个大跟头", "被当众cue到不会的问题", "秘密被意外公开", "手机在安静场合突然大声播放奇怪视频"]
+            },
+            {
+                text: "如果非要认一个明星当失散多年的亲兄妹，我选谁？",
+                tag: "搞怪", tagClass: "tag-weird",
+                options: ["沈腾——一起搞笑", "刘亦菲——蹭颜值基因", "易烊千玺——沉稳靠谱", "贾玲——天天开心"]
+            },
+            {
+                text: "我心中最完美的一天是什么样的？",
+                tag: "走心", tagClass: "tag-warm",
+                options: ["睡到自然醒，然后逛吃一天", "和最好的朋友一起虚度时光", "完成了一件拖延很久的事", "意外的小惊喜不断的一天"]
+            },
+            {
+                text: "什么事情让我觉得'认识你真好'？",
+                tag: "走心", tagClass: "tag-warm",
+                options: ["在我低谷时默默陪着我的时候", "一起做傻事笑到停不下来的时候", "不用说话也觉得很自在的时候", "我需要帮助时二话不说就来了的时候"]
+            },
+            {
+                text: "我最看重朋友身上的哪种品质？",
+                tag: "走心", tagClass: "tag-warm",
+                options: ["真诚不装", "幽默有趣", "靠谱守信用", "能接住我的情绪"]
+            },
+            {
+                text: "我最想和好朋友一起去的地方是哪里？",
+                tag: "走心", tagClass: "tag-warm",
+                options: ["海边", "日本", "西藏/新疆", "随便哪里，一起就行"]
+            },
+            {
+                text: "哪部电影/哪本书曾经让我哭得最惨？",
+                tag: "走心", tagClass: "tag-warm",
+                options: ["《寻梦环游记》", "《活着》", "《请回答1988》", "我不怎么看影视剧"]
+            },
+            {
+                text: "如果用一个词形容我们之间的友谊，我会用什么词？",
+                tag: "走心", tagClass: "tag-warm",
+                options: ["舒服", "默契", "深刻", "搞笑"]
+            },
+            {
+                text: "我最感激的一段经历是什么？",
+                tag: "走心", tagClass: "tag-warm",
+                options: ["那段低谷期让我成长", "遇到了一个改变我的老师/朋友", "一次说走就走的旅行", "大学/学生时代的生活"]
+            }
+        ];
+
+        // ==================== 工具函数 ====================
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(t._timeout);
+            t._timeout = setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('✅ 链接已复制！去发给朋友吧');
+            }).catch(() => {
+                prompt('请手动复制链接：', text);
+            });
+        }
+
+        // ==================== 步骤1：选题 ====================
+        function renderCreatorStep1() {
+            const container = document.getElementById('mainContainer');
+            window._selectedQuestions = [];
+
+            let bankHTML = '';
+            QUESTION_BANK.forEach((q, idx) => {
+                bankHTML += `
+                    <div class="question-card" id="card_${idx}" data-idx="${idx}" onclick="toggleQuestion(${idx})">
+                        <div class="checkbox">✓</div>
+                        <span class="q-text">${q.text}</span>
+                        <span class="q-tag ${q.tagClass}">${q.tag}</span>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = `
+                <div class="step-indicator">
+                    <div class="step-dot active"></div>
+                    <div class="step-dot"></div>
+                </div>
+                <div class="page-title">🤝 默契度测试</div>
+                <div class="page-subtitle">Step 1：选题</div>
+                <div class="page-hint">
+                    👇 从30道精选题目中<b>选10道</b><br>
+                    <span style="font-size:12px;color:var(--text-light);">趣味 · 深度 · 搞怪 · 走心</span>
+                </div>
+                <div class="selected-count">已选：<span id="selectedCount">0</span> / 10</div>
+                <div class="question-bank">${bankHTML}</div>
+                <button class="btn btn-primary" id="confirmSelectBtn" disabled onclick="confirmSelection()">
+                    确认选题 → 选择我的答案
+                </button>
+            `;
+        }
+
+        function toggleQuestion(idx) {
+            const card = document.getElementById(`card_${idx}`);
+            const selected = window._selectedQuestions;
+
+            if (card.classList.contains('selected')) {
+                card.classList.remove('selected');
+                const pos = selected.indexOf(idx);
+                if (pos > -1) selected.splice(pos, 1);
+            } else {
+                if (selected.length >= TOTAL_QUESTIONS) {
+                    showToast(`⚠️ 最多只能选${TOTAL_QUESTIONS}道题哦`);
+                    return;
+                }
+                card.classList.add('selected');
+                selected.push(idx);
+            }
+
+            document.getElementById('selectedCount').textContent = selected.length;
+            document.getElementById('confirmSelectBtn').disabled = (selected.length !== TOTAL_QUESTIONS);
+        }
+
+        // ==================== 步骤2：选答案 ====================
+        function confirmSelection() {
+            if (window._selectedQuestions.length !== TOTAL_QUESTIONS) {
+                showToast(`⚠️ 请选满${TOTAL_QUESTIONS}道题`);
+                return;
+            }
+            window._selectedQuestions.sort((a, b) => a - b);
+            window._myAnswers = new Array(TOTAL_QUESTIONS).fill(-1);
+            renderCreatorStep2();
+        }
+
+        function renderCreatorStep2() {
+            const container = document.getElementById('mainContainer');
+            let html = `
+                <div class="step-indicator">
+                    <div class="step-dot done"></div>
+                    <div class="step-dot active"></div>
+                </div>
+                <div class="page-title">🤝 默契度测试</div>
+                <div class="page-subtitle">Step 2：选择符合你的答案</div>
+                <div class="page-hint">
+                    每题4个选项，选<b>最符合你真实情况</b>的那个<br>
+                    <span style="font-size:12px;color:var(--text-light);">朋友答题时也会看到同样的选项</span>
+                </div>
+                <div class="answer-selection-area" id="answerArea"></div>
+                <button class="btn btn-primary" id="submitAnswersBtn" disabled onclick="generateLink()">
+                    🔗 生成专属链接
+                </button>
+            `;
+            container.innerHTML = html;
+
+            const area = document.getElementById('answerArea');
+            window._selectedQuestions.forEach((bankIdx, displayIdx) => {
+                const q = QUESTION_BANK[bankIdx];
+                let optsHTML = '';
+                q.options.forEach((opt, optIdx) => {
+                    optsHTML += `
+                        <div class="option-chip" id="myopt_${displayIdx}_${optIdx}" 
+                             onclick="selectMyAnswer(${displayIdx}, ${optIdx})">
+                            ${String.fromCharCode(65 + optIdx)}. ${opt}
+                        </div>
+                    `;
+                });
+                area.innerHTML += `
+                    <div class="qa-item">
+                        <div class="qa-question">${displayIdx + 1}. ${q.text}</div>
+                        <div class="option-row">${optsHTML}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function selectMyAnswer(displayIdx, optIdx) {
+            window._myAnswers[displayIdx] = optIdx;
+            // 更新UI
+            const siblings = document.querySelectorAll(`[id^="myopt_${displayIdx}_"]`);
+            siblings.forEach(s => {
+                s.classList.remove('my-selected');
+            });
+            document.getElementById(`myopt_${displayIdx}_${optIdx}`).classList.add('my-selected');
+
+            // 检查是否全部答完
+            const allAnswered = window._myAnswers.every(a => a !== -1);
+            document.getElementById('submitAnswersBtn').disabled = !allAnswered;
+        }
+
+        // ==================== 生成链接 ====================
+        function generateLink() {
+            if (window._myAnswers.some(a => a === -1)) {
+                showToast('⚠️ 请为每道题选择你的答案');
+                return;
+            }
+
+            const quizData = window._selectedQuestions.map((bankIdx, displayIdx) => ({
+                bankIdx: bankIdx,
+                question: QUESTION_BANK[bankIdx].text,
+                options: QUESTION_BANK[bankIdx].options,
+                correct: window._myAnswers[displayIdx]
+            }));
+
+            const jsonStr = JSON.stringify(quizData);
+            const encoded = btoa(encodeURIComponent(jsonStr));
+            const link = window.location.origin + window.location.pathname + '?quiz=' + encoded;
+
+            renderSharePage(link);
+        }
+
+        function renderSharePage(link) {
+            const container = document.getElementById('mainContainer');
+            container.innerHTML = `
+                <div class="page-title">✅ 专属链接已生成！</div>
+                <div class="page-subtitle">发给朋友，看看TA有多了解你</div>
+                <div class="share-link-box">${link}</div>
+                <button class="btn btn-primary" onclick="copyToClipboard('${link.replace(/'/g, "\\'")}')">📋 复制链接发给朋友</button>
+                <div class="guide-box" style="margin-top:24px;">
+                    💡 <b>每个链接仅供一位朋友作答。</b><br>
+                    如果想再出一套新题，或朋友也想出题考别人，<br>
+                    请去 <span class="shop-hint">小红书「${STORE_NAME}」</span> 再拍一份～
+                </div>
+                <button class="btn btn-secondary" style="margin-top:16px;" onclick="renderCreatorStep1()">🔄 重新出题</button>
+            `;
+        }
+
+        // ==================== 答题人（B） ====================
+        function renderAnswerPage(quizData) {
+            const storageKey = 'answered_' + btoa(JSON.stringify(quizData)).substring(0, 20);
+            if (localStorage.getItem(storageKey) === 'done') {
+                renderUsedPage();
+                return;
+            }
+
+            const container = document.getElementById('mainContainer');
+            window._quizData = quizData;
+            window._userAnswers = new Array(TOTAL_QUESTIONS).fill(-1);
+            window._currentQ = 0;
+            window._storageKey = storageKey;
+
+            container.innerHTML = `
+                <div class="page-title">🤝 默契度测试</div>
+                <div class="page-subtitle">你的朋友出了一套题，看看你有多了解TA</div>
+                <div class="progress-wrap"><div class="progress-fill" id="progressFill" style="width:0%;"></div></div>
+                <div class="current-q-num" id="currentQNum">第 1 / ${TOTAL_QUESTIONS} 题</div>
+                <div id="answerQuestionArea"></div>
+                <div id="answerNav" style="display:flex;gap:10px;margin-top:20px;">
+                    <button class="btn btn-secondary hidden" id="prevBtn" onclick="prevQuestion()">← 上一题</button>
+                    <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()">下一题 →</button>
+                    <button class="btn btn-accent hidden" id="submitBtn" onclick="submitAnswers()">✅ 提交看结果</button>
+                </div>
+            `;
+            renderCurrentQuestion();
+        }
+
+        function renderCurrentQuestion() {
+            const qData = window._quizData[window._currentQ];
+            const area = document.getElementById('answerQuestionArea');
+            const userAns = window._userAnswers[window._currentQ];
+
+            document.getElementById('currentQNum').textContent = `第 ${window._currentQ + 1} / ${TOTAL_QUESTIONS} 题`;
+            document.getElementById('progressFill').style.width = `${(window._currentQ / TOTAL_QUESTIONS) * 100}%`;
+
+            let html = `<div style="font-size:18px;font-weight:500;margin-bottom:20px;line-height:1.6;">${qData.question}</div>`;
+            html += `<div class="option-row">`;
+            qData.options.forEach((opt, idx) => {
+                const selectedClass = userAns === idx ? 'friend-selected' : '';
+                html += `
+                    <div class="option-chip ${selectedClass}" onclick="selectFriendAnswer(${idx})">
+                        ${String.fromCharCode(65 + idx)}. ${opt}
+                    </div>
+                `;
+            });
+            html += `</div>`;
+            area.innerHTML = html;
+
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const submitBtn = document.getElementById('submitBtn');
+
+            prevBtn.classList.toggle('hidden', window._currentQ === 0);
+            nextBtn.classList.toggle('hidden', window._currentQ === TOTAL_QUESTIONS - 1);
+            submitBtn.classList.toggle('hidden', window._currentQ !== TOTAL_QUESTIONS - 1);
+        }
+
+        function selectFriendAnswer(idx) {
+            window._userAnswers[window._currentQ] = idx;
+            renderCurrentQuestion();
+        }
+
+        function prevQuestion() {
+            if (window._currentQ > 0) {
+                window._currentQ--;
+                renderCurrentQuestion();
+            }
+        }
+
+        function nextQuestion() {
+            if (window._userAnswers[window._currentQ] === -1) {
+                showToast('⚠️ 请先选择一个选项');
+                return;
+            }
+            if (window._currentQ < TOTAL_QUESTIONS - 1) {
+                window._currentQ++;
+                renderCurrentQuestion();
+            }
+        }
+
+        function submitAnswers() {
+            if (window._userAnswers[window._currentQ] === -1) {
+                showToast('⚠️ 请先选择一个选项');
+                return;
+            }
+            if (window._userAnswers.includes(-1)) {
+                showToast('⚠️ 还有题目没答完');
+                return;
+            }
+
+            localStorage.setItem(window._storageKey, 'done');
+
+            let correctCount = 0;
+            const details = [];
+            window._quizData.forEach((q, i) => {
+                const isCorrect = window._userAnswers[i] === q.correct;
+                if (isCorrect) correctCount++;
+                details.push({
+                    question: q.question,
+                    options: q.options,
+                    userAnswer: window._userAnswers[i],
+                    correctAnswer: q.correct,
+                    isCorrect
+                });
+            });
+
+            const score = Math.round((correctCount / TOTAL_QUESTIONS) * 100);
+            renderResultPage(score, details);
+        }
+
+        function renderResultPage(score, details) {
+            const container = document.getElementById('mainContainer');
+            let comment = '';
+            if (score === 100) comment = '🎉 满分！你简直是TA肚子里的蛔虫！';
+            else if (score >= 80) comment = '👏 非常了解！你们的关系非同一般。';
+            else if (score >= 60) comment = '😊 还不错，继续加深了解吧～';
+            else if (score >= 40) comment = '🤔 有点默契，但还有很大提升空间。';
+            else comment = '💀 你是TA的假朋友吧……';
+
+            let detailsHTML = '';
+            details.forEach((d, i) => {
+                const icon = d.isCorrect ? '<span class="correct-icon">✅</span>' : '<span class="wrong-icon">❌</span>';
+                detailsHTML += `
+                    <div class="q-line">
+                        ${icon} <b>第${i+1}题：</b>${d.question}<br>
+                        &nbsp;&nbsp;&nbsp;你的答案：${d.options[d.userAnswer]}<br>
+                        ${!d.isCorrect ? `&nbsp;&nbsp;&nbsp;<span style="color:var(--accent2);">TA的答案：${d.options[d.correctAnswer]}</span>` : ''}
+                    </div>
+                `;
+            });
+
+            container.innerHTML = `
+                <div class="page-title">🤝 测试结果</div>
+                <div class="page-subtitle">你对朋友的了解程度</div>
+                <div class="score-circle">${score}</div>
+                <div class="score-comment">${comment}</div>
+                <div class="answer-review">${detailsHTML}</div>
+                <div class="guide-box">
+                    🎯 <b>觉得好玩？你也想出题考考朋友？</b><br><br>
+                    去小红书 <span class="shop-hint">「${STORE_NAME}」</span> 拍一份<br>
+                    生成你自己的专属测试链接，发给朋友挑战！<br><br>
+                    <span style="font-size:12px;color:var(--text-light);">每个链接仅供一人作答。</span>
+                </div>
+                <button class="btn btn-accent" style="margin-top:12px;" onclick="renderCreatorStep1()">🎲 我也要出题</button>
+            `;
+        }
+
+        // ==================== 链接已使用 ====================
+        function renderUsedPage() {
+            const container = document.getElementById('mainContainer');
+            container.innerHTML = `
+                <div class="used-icon">🔒</div>
+                <div class="used-title">此链接已被使用</div>
+                <div class="used-desc">
+                    每个专属链接仅供<b>一位朋友</b>作答。<br>
+                    这是为了保证测试结果的真实有效。
+                </div>
+                <div class="guide-box">
+                    💡 <b>想让你的朋友也测测有多了解你？</b><br><br>
+                    很简单👇<br>
+                    ① 去小红书 <span class="shop-hint">「${STORE_NAME}」</span> 拍一份<br>
+                    ② 系统自动发货，打开链接<br>
+                    ③ 选10道题 + 选你自己的答案<br>
+                    ④ 生成<b>专属链接</b>发给朋友<br><br>
+                </div>
+                <button class="btn btn-accent" onclick="renderCreatorStep1()">🎲 我也要出题</button>
+            `;
+        }
+
+        // ==================== 入口判断 ====================
+        function init() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const quizParam = urlParams.get('quiz');
+
+            if (quizParam) {
+                try {
+                    const jsonStr = decodeURIComponent(atob(quizParam));
+                    const quizData = JSON.parse(jsonStr);
+                    if (Array.isArray(quizData) && quizData.length === TOTAL_QUESTIONS) {
+                        renderAnswerPage(quizData);
+                    } else {
+                        throw new Error('Invalid data');
+                    }
+                } catch (e) {
+                    renderUsedPage();
+                }
+            } else {
+                renderCreatorStep1();
+            }
+        }
+
+        init();
+    </script>
+
+</body>
+</html>
+```
